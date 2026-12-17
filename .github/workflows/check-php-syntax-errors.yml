@@ -6,14 +6,34 @@ on:
   pull_request:
     branches: [ master ]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout code
-      uses: actions/checkout@master
-    - name: Checking PHP syntax error
-      uses: overtrue/phplint@master
-      with:
-        path: .
-        options: --exclude=*.log
+      uses: actions/checkout@v7
+    - name: Checking PHP syntax errors
+      run: |
+        set -euo pipefail
+        files=()
+        while IFS= read -r -d '' f; do
+          files+=("$f")
+        done < <(find . -name '*.php' \
+          -not -path './vendor/*' \
+          -not -path './node_modules/*' -print0)
+        if [ ${#files[@]} -eq 0 ]; then
+          echo "No PHP files found; nothing to lint."
+          exit 0
+        fi
+        failed=0
+        for f in "${files[@]}"; do
+          php -l "$f" || failed=1
+        done
+        exit "$failed"
