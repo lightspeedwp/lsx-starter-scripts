@@ -32,6 +32,8 @@ jobs:
           echo "No PHP files found; nothing to lint."
           exit 0
         fi
+        failed=0
         for f in "${files[@]}"; do
-          php -l "$f"
+          php -l "$f" || failed=1
         done
+        exit "$failed"
